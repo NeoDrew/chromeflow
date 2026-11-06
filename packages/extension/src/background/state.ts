@@ -326,9 +326,13 @@ export async function getActiveTab(port: number): Promise<chrome.tabs.Tab> {
   }
 
   // Create a brand-new window so chromeflow only ever operates on tabs it opened
-  // itself. Remote runs open it UNFOCUSED so a background agent never yanks the
-  // user's view to it; local connections stay focused as before.
-  const win = await chrome.windows.create({ focused: !isRemote, url: "about:blank" });
+  // itself. Every connection opens it UNFOCUSED so an agent never yanks the
+  // user's view (or OS focus) away from whatever they're working in; Chrome
+  // places an unfocused window behind the current one. Unfocused windows drive
+  // fine because stealth.ts fakes hasFocus/visibilityState for focus-gated
+  // components, the same path remote runs have used since they got their own
+  // window.
+  const win = await chrome.windows.create({ focused: false, url: "about:blank" });
   if (!win?.id) throw new Error("Failed to create a new Chrome window for this connection.");
   await setWindowId(port, win.id);
   ownedWindows.add(win.id);
